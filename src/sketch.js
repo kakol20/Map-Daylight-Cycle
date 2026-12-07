@@ -230,12 +230,15 @@ function draw() {
   updatePixels();
 }
 
-const startDate = Date.now();
+let startDate = Date.now();
 const reloadMinutes = 13.9;
-const dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
+let dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
 const update = setInterval(() => {
   const now = new Date();
   if (now < dateReloadAt) return;
+
+  startDate = Date.now();
+  dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
 
   const utcHour =
     now.getUTCHours() +
