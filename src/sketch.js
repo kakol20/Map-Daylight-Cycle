@@ -47,6 +47,13 @@ function smoothstepf(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+function getTimeAtLongitude(longitude, date = new Date()) {
+  const offset = longitude * 4; // Minutes
+  const time = new Date(date.getTime() + offset * 60000);
+
+  return time.toISOString().slice(11, 19);
+}
+
 function canvasIndex(x, y) {
   return (x + y * width * pixelDensity()) * 4;
 }
@@ -113,6 +120,8 @@ async function setup() {
   daySlider.size(cnvWidth - 20);
 
   console.log(daySlider.value(), hourSlider.value());
+
+  console.log(getTimeAtLongitude(120)); 
 }
 
 function draw() {
