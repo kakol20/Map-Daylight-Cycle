@@ -1,0 +1,178 @@
+let hourSlider;
+let hourLastVal = -10;
+
+let daySlider;
+let dayLastVal = -10;
+
+function getDaysSinceJan1(date = new Date()) {
+  const currentUTC = Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  );
+
+  const startOfYearUTC = Date.UTC(date.getFullYear(), 0, 1);
+
+  const msPerDay = 1000 * 60 * 60 * 24;
+  //return 262.5;
+  return Math.floor((currentUTC - startOfYearUTC) / msPerDay);
+}
+
+function sunDeclination(dayV) {
+  return (
+    23.44 * (Math.PI / 180) * Math.sin(((Math.PI * 2) / maxDays) * (dayV - 80))
+  );
+}
+
+function hourAngle(dayV, lat) {
+  const latRad = (lat * Math.PI) / 180;
+  const h = -Math.tan(latRad) * Math.tan(sunDeclination(dayV));
+
+  return h >= 1 ? 0 : h <= -1 ? Math.PI : Math.acos(h);
+}
+
+function sunrise(dayV, lat) {
+  const u = 12 * (1 - hourAngle(dayV, lat) / Math.PI);
+  return u > 24 ? u - 24 : u;
+}
+
+function sunset(dayV, lat) {
+  const u = 12 * (1 + hourAngle(dayV, lat) / Math.PI);
+  return u > 24 ? u - 24 : u;
+}
+
+function smoothstepf(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+
+  return t * t * (3 - 2 * t);
+}
+
+function canvasIndex(x, y) {
+  return (x + y * width * pixelDensity()) * 4;
+}
+
+let maxDays = 0;
+
+let dayEarth;
+let nightEarth;
+
+async function setup() {
+  [dayEarth, nightEarth] = await Promise.all([
+    loadImage("data/2k_earth_daymap.jpg"),
+    loadImage("data/2k_earth_nightmap.jpg"),
+  ]);
+
+  const cnvHeight = Math.floor(
+    windowWidth / 2 > windowHeight ? windowHeight : windowWidth / 2
+  );
+
+  const cnvWidth = cnvHeight * 2;
+
+  const d = pixelDensity();
+
+  dayEarth.resize(cnvWidth * d, cnvHeight * d);
+  nightEarth.resize(cnvWidth * d, cnvHeight * d);
+
+  createCanvas(cnvWidth, cnvHeight);
+
+  describe(
+    `A ${cnvWidth} by ${cnvHeight} pixel world map showing day and night.`
+  );
+
+  const now = new Date();
+  const utcHour =
+    now.getUTCHours() +
+    now.getUTCMinutes() / 60 +
+    now.getUTCSeconds() / 3600 +
+    now.getUTCMilliseconds() / 3600000;
+
+  hourSlider = createSlider(0, 24, utcHour, 0);
+  hourSlider.position(10, cnvHeight - 25);
+  hourSlider.size(cnvWidth - 20);
+
+  const currentYear = new Date().getFullYear();
+
+  const isCurrentLeapYear =
+    (currentYear % 4 === 0 && currentYear % 100 !== 0) ||
+    currentYear % 400 === 0;
+
+  maxDays = isCurrentLeapYear ? 366 : 365;
+
+  daySlider = createSlider(0, maxDays, getDaysSinceJan1() + (utcHour / 24), 0);
+
+  daySlider.position(10, 10);
+  daySlider.size(cnvWidth - 20);
+
+  console.log(daySlider.value(), hourSlider.value());
+}
+
+function draw() {
+  const hourSliderVal = hourSlider.value();
+  const daySliderVal = daySlider.value();
+
+  if (hourSliderVal === hourLastVal && daySliderVal === dayLastVal) return;
+
+  hourLastVal = hourSliderVal;
+  dayLastVal = daySliderVal;
+
+  const d = pixelDensity();
+
+  loadPixels();
+  dayEarth.loadPixels();
+  nightEarth.loadPixels();
+
+  const transitionWidth = 0.1;
+
+  for (let y = 0; y < height * d; ++y) {
+    const lat = 90 - (y / (height * d)) * 180;
+    const latRad = (lat * Math.PI) / 180;
+
+    for (let x = 0; x < width * d; ++x) {
+      const hourRaw = (x / (width * d)) * 24 - 12 + hourSliderVal;
+
+      const dayOffset = Math.floor(hourRaw / 24);
+      const dayVal =
+        (((daySliderVal + dayOffset) % maxDays) + maxDays) % maxDays;
+
+      const hourVal = ((hourRaw % 24) + 24) % 24;
+
+      const dec = sunDeclination(dayVal);
+      const hourAngleRad = ((hourVal - 12) * Math.PI) / 12;
+
+      const sun =
+        Math.sin(latRad) * Math.sin(dec) +
+        Math.cos(latRad) * Math.cos(dec) * Math.cos(hourAngleRad);
+
+      const t = Math.max(
+        0,
+        Math.min(1, (sun + transitionWidth) / (2 * transitionWidth))
+      );
+
+      const dayIntensity = t * t * (3 - 2 * t);
+
+      const index = canvasIndex(x, y);
+
+      pixels[index] = lerp(
+        nightEarth.pixels[index],
+        dayEarth.pixels[index],
+        dayIntensity
+      );
+
+      pixels[index + 1] = lerp(
+        nightEarth.pixels[index + 1],
+        dayEarth.pixels[index + 1],
+        dayIntensity
+      );
+
+      pixels[index + 2] = lerp(
+        nightEarth.pixels[index + 2],
+        dayEarth.pixels[index + 2],
+        dayIntensity
+      );
+
+      pixels[index + 3] = 255;
+    }
+  }
+
+  updatePixels();
+}
