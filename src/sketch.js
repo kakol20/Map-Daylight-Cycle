@@ -136,6 +136,21 @@ function draw() {
   const adjustedWidth = width * d;
   const adjustedHeight = height * d;
 
+  // Latitude with 12 hours of daylight
+  const equatorY = Math.round(adjustedHeight / 2);
+
+  // Longitude positions of midnight and noon
+  const midnightX =
+    Math.round((((12 - hourSliderVal) / 24 * adjustedWidth) % adjustedWidth
+      + adjustedWidth) % adjustedWidth);
+
+  const noonX =
+    Math.round((((24 - hourSliderVal) / 24 * adjustedWidth) % adjustedWidth
+      + adjustedWidth) % adjustedWidth);
+
+  const lineAlpha = 0.25;
+  const lineThreshold = d / 2;
+
   for (let y = 0; y < adjustedHeight; ++y) {
     const lat = 90 - (y / (adjustedHeight)) * 180;
     const latRad = (lat * Math.PI) / 180;
@@ -184,6 +199,23 @@ function draw() {
       );
 
       pixels[index + 3] = 255;
+    
+      const lineY = y >= equatorY - lineThreshold && y <= equatorY + lineThreshold;
+      const lineNightX = x >= midnightX - lineThreshold && x <= midnightX + lineThreshold;
+      const lineNoonX = x >= noonX - lineThreshold && x <= noonX + lineThreshold;
+
+      if (lineY && !lineNightX && !lineNoonX) {
+        pixels[index + 0] = (255 - pixels[index + 0]) * lineAlpha + pixels[index + 0];
+        pixels[index + 1] = (255 - pixels[index + 1]) * lineAlpha + pixels[index + 1];
+        pixels[index + 2] = (255 - pixels[index + 2]) * lineAlpha + pixels[index + 2];
+        continue;
+      }
+      if (lineNightX || lineNoonX) {
+        pixels[index + 0] = (255 - pixels[index + 0]) * lineAlpha + pixels[index + 0];
+        pixels[index + 1] = (255 - pixels[index + 1]) * lineAlpha + pixels[index + 1];
+        pixels[index + 2] = (255 - pixels[index + 2]) * lineAlpha + pixels[index + 2];
+        continue;
+      }
     }
   }
 
