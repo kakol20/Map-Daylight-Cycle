@@ -66,7 +66,6 @@ async function setup() {
     return originalGetContext.call(this, type, attributes);
   };
 
-
   [dayEarth, nightEarth] = await Promise.all([
     loadImage("data/2k_earth_daymap.jpg"),
     loadImage("data/2k_earth_nightmap.jpg"),
@@ -199,7 +198,7 @@ function draw() {
       );
 
       pixels[index + 3] = 255;
-    
+
       const lineY = y >= equatorY - lineThreshold && y <= equatorY + lineThreshold;
       const lineNightX = x >= midnightX - lineThreshold && x <= midnightX + lineThreshold;
       const lineNoonX = x >= noonX - lineThreshold && x <= noonX + lineThreshold;
@@ -226,6 +225,15 @@ const startDate = Date.now();
 const reloadMinutes = 13.9;
 const dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
 const update = setInterval(() => {
-  const dateNow = Date.now();
-  if (dateNow >= dateReloadAt) location.reload();
+  if (dateNow < dateReloadAt) return;
+
+  const now = new Date();
+  const utcHour =
+    now.getUTCHours() +
+    now.getUTCMinutes() / 60 +
+    now.getUTCSeconds() / 3600 +
+    now.getUTCMilliseconds() / 3600000;
+
+  hourSlider.value(utcHour);
+  daySlider.value(getDaysSinceJan1() + (utcHour / 24));
 }, 60 * 1000);
