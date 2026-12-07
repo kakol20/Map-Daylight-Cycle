@@ -189,3 +189,11 @@ function draw() {
 
   updatePixels();
 }
+
+const startDate = Date.now();
+const reloadMinutes = 13.9;
+const dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
+const update = setInterval(() => {
+  const dateNow = Date.now();
+  if (dateNow >= dateReloadAt) location.reload();
+}, 60 * 1000);
