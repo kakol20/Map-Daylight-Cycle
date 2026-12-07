@@ -225,9 +225,9 @@ const startDate = Date.now();
 const reloadMinutes = 13.9;
 const dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
 const update = setInterval(() => {
-  if (dateNow < dateReloadAt) return;
-
   const now = new Date();
+  if (now < dateReloadAt) return;
+
   const utcHour =
     now.getUTCHours() +
     now.getUTCMinutes() / 60 +
