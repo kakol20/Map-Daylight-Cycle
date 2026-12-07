@@ -57,6 +57,16 @@ let dayEarth;
 let nightEarth;
 
 async function setup() {
+  // Force 2D contexts to optimize for frequent pixel reads
+  const originalGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attributes) {
+    if (type === '2d') {
+      attributes = { ...attributes, willReadFrequently: true };
+    }
+    return originalGetContext.call(this, type, attributes);
+  };
+
+
   [dayEarth, nightEarth] = await Promise.all([
     loadImage("data/2k_earth_daymap.jpg"),
     loadImage("data/2k_earth_nightmap.jpg"),
@@ -123,12 +133,15 @@ function draw() {
 
   const transitionWidth = 0.1;
 
-  for (let y = 0; y < height * d; ++y) {
-    const lat = 90 - (y / (height * d)) * 180;
+  const adjustedWidth = width * d;
+  const adjustedHeight = height * d;
+
+  for (let y = 0; y < adjustedHeight; ++y) {
+    const lat = 90 - (y / (adjustedHeight)) * 180;
     const latRad = (lat * Math.PI) / 180;
 
-    for (let x = 0; x < width * d; ++x) {
-      const hourRaw = (x / (width * d)) * 24 - 12 + hourSliderVal;
+    for (let x = 0; x < adjustedWidth; ++x) {
+      const hourRaw = (x / (adjustedWidth)) * 24 - 12 + hourSliderVal;
 
       const dayOffset = Math.floor(hourRaw / 24);
       const dayVal =
