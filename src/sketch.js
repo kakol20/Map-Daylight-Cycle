@@ -135,17 +135,21 @@ function draw() {
   const adjustedWidth = width * d;
   const adjustedHeight = height * d;
 
+  const dec = sunDeclination(daySliderVal);
+
   // Latitude with 12 hours of daylight
   const equatorY = Math.round(adjustedHeight / 2);
 
   // Longitude positions of midnight and noon
-  const midnightX =
-    Math.round((((12 - hourSliderVal) / 24 * adjustedWidth) % adjustedWidth
-      + adjustedWidth) % adjustedWidth);
+  const midnightX = Math.round((((12 - hourSliderVal) / 24 * adjustedWidth) % adjustedWidth
+    + adjustedWidth) % adjustedWidth);
 
-  const noonX =
-    Math.round((((24 - hourSliderVal) / 24 * adjustedWidth) % adjustedWidth
-      + adjustedWidth) % adjustedWidth);
+  const noonX = Math.round((((24 - hourSliderVal) / 24 * adjustedWidth) % adjustedWidth
+    + adjustedWidth) % adjustedWidth);
+
+  const polarBoundary = 90 - Math.abs(dec * (180 / Math.PI));
+  const polarDayY = Math.round(((90 - polarBoundary) / 180) * adjustedHeight);
+  const polarNightY = Math.round(((90 + polarBoundary) / 180) * adjustedHeight);
 
   const lineAlpha = 0.25;
   const lineThreshold = d / 2;
@@ -154,16 +158,13 @@ function draw() {
     const lat = 90 - (y / (adjustedHeight)) * 180;
     const latRad = (lat * Math.PI) / 180;
 
+    const lineY = y >= equatorY - lineThreshold && y <= equatorY + lineThreshold;
+    const linePolarDayY = y >= polarDayY - lineThreshold && y <= polarDayY + lineThreshold;
+    const linePolarNightY = y >= polarNightY - lineThreshold && y <= polarNightY + lineThreshold;
+
     for (let x = 0; x < adjustedWidth; ++x) {
       const hourRaw = (x / (adjustedWidth)) * 24 - 12 + hourSliderVal;
-
-      const dayOffset = Math.floor(hourRaw / 24);
-      const dayVal =
-        (((daySliderVal + dayOffset) % maxDays) + maxDays) % maxDays;
-
       const hourVal = ((hourRaw % 24) + 24) % 24;
-
-      const dec = sunDeclination(dayVal);
       const hourAngleRad = ((hourVal - 12) * Math.PI) / 12;
 
       const sun =
@@ -199,22 +200,14 @@ function draw() {
 
       pixels[index + 3] = 255;
 
-      const lineY = y >= equatorY - lineThreshold && y <= equatorY + lineThreshold;
       const lineNightX = x >= midnightX - lineThreshold && x <= midnightX + lineThreshold;
       const lineNoonX = x >= noonX - lineThreshold && x <= noonX + lineThreshold;
 
-      if (lineY && !lineNightX && !lineNoonX) {
-        pixels[index + 0] = (255 - pixels[index + 0]) * lineAlpha + pixels[index + 0];
-        pixels[index + 1] = (255 - pixels[index + 1]) * lineAlpha + pixels[index + 1];
-        pixels[index + 2] = (255 - pixels[index + 2]) * lineAlpha + pixels[index + 2];
-        continue;
-      }
-      if (lineNightX || lineNoonX) {
-        pixels[index + 0] = (255 - pixels[index + 0]) * lineAlpha + pixels[index + 0];
-        pixels[index + 1] = (255 - pixels[index + 1]) * lineAlpha + pixels[index + 1];
-        pixels[index + 2] = (255 - pixels[index + 2]) * lineAlpha + pixels[index + 2];
-        continue;
-      }
+      if (!lineY && !lineNightX && !lineNoonX && !linePolarDayY && !linePolarNightY) continue;
+
+      pixels[index + 0] = (255 - pixels[index + 0]) * lineAlpha + pixels[index + 0];
+      pixels[index + 1] = (255 - pixels[index + 1]) * lineAlpha + pixels[index + 1];
+      pixels[index + 2] = (255 - pixels[index + 2]) * lineAlpha + pixels[index + 2];
     }
   }
 
