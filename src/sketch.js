@@ -215,14 +215,14 @@ function draw() {
 }
 
 let startDate = Date.now();
-const reloadMinutes = 13.9;
-let dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
+const reloadMinutes = 834000; // in milliseconds
+let dateReloadAt = Math.ceil(startDate / reloadMinutes) * reloadMinutes;
 const update = setInterval(() => {
   const now = new Date();
   if (now < dateReloadAt) return;
 
   startDate = Date.now();
-  dateReloadAt = Math.ceil(startDate / (reloadMinutes * 60 * 1000)) * (reloadMinutes * 60 * 1000);
+  dateReloadAt = Math.ceil(startDate / reloadMinutes) * reloadMinutes;
 
   const utcHour =
     now.getUTCHours() +
